@@ -1,0 +1,53 @@
+
+# Two containers: our API + PostgreSQL database
+
+services:
+
+  # 1. PostgreSQL Database Container
+  db:
+    image: postgres:19
+    container_name: student_db_container
+
+    ports:
+      - "15432:5432"
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: studentdb
+
+    volumes:
+      # PostgreSQL 18+ recommended volume location
+      - pgdata:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studentdb"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+    restart: unless-stopped
+
+
+  # 2. FastAPI Application Container
+  api:
+    build: .
+    container_name: student_api_container
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/studentdb
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+# Persistent Database Storage
+volumes:
+  pgdata:
